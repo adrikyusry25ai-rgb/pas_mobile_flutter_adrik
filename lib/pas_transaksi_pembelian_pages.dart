@@ -1,24 +1,31 @@
 import 'package:flutter/material.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_instance/src/extension_instance.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:get/get.dart';
+import 'package:project_pas/controller/pas_cart_controller.dart';
 import 'package:project_pas/controller/pas_detail_produk_controller.dart';
 
 class PasTransaksiPembelian extends StatelessWidget {
   PasTransaksiPembelian({super.key});
 
   final controller = Get.put(PasDetailProdukController());
+  final cart = Get.put(PasCartController());
   final jumlahController = TextEditingController();
+
+  // Ambil jumlah dari input, null kalau tidak valid
+  int? _ambilJumlah() {
+    final jumlah = int.tryParse(jumlahController.text) ?? 0;
+    if (jumlah <= 0) {
+      Get.snackbar("Error", "Isi jumlah dulu");
+      return null;
+    }
+    return jumlah;
+  }
+
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
       backgroundColor: Color.fromARGB(255, 135, 183, 193),
       appBar: AppBar(
-        title: Text(
-          "PAS",
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: Text("PAS", style: TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: true,
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
@@ -59,10 +66,8 @@ class PasTransaksiPembelian extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: Colors.amber.shade50,
                           borderRadius: BorderRadius.circular(20),
@@ -86,14 +91,13 @@ class PasTransaksiPembelian extends StatelessWidget {
                   ),
                   SizedBox(height: 14),
                   Text(
-                            "Rp ${controller.harga.toStringAsFixed(0)}",
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                              color: Color.fromARGB(255, 0, 0, 0),
-                            ),
-                          ),
-
+                    "Rp ${controller.format(controller.harga.toDouble())}",
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                  ),
                   SizedBox(height: 12),
                   Text(
                     "Deskripsi",
@@ -108,8 +112,9 @@ class PasTransaksiPembelian extends StatelessWidget {
                       color: Colors.black87,
                     ),
                   ),
+                  SizedBox(height: 16),
 
-                    // Input jumlah
+                  // Input jumlah
                   TextField(
                     controller: jumlahController,
                     keyboardType: TextInputType.number,
@@ -124,19 +129,37 @@ class PasTransaksiPembelian extends StatelessWidget {
                   ),
                   SizedBox(height: 16),
 
-                  // Tombol Bayar
+                  // Tambah ke keranjang
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton(
+                    child: ElevatedButton.icon(
+                      icon: Icon(Icons.add_shopping_cart),
+                      label: Text("Tambah ke Keranjang"),
                       onPressed: () {
-                        int jumlah = int.tryParse(jumlahController.text) ?? 0;
-                        if (jumlah <= 0) {
-                          Get.snackbar("Error", "Isi jumlah dulu");
-                          return;
-                        }
+                        final jumlah = _ambilJumlah();
+                        if (jumlah == null) return;
+                        cart.tambah(
+                          controller.namaMakanan,
+                          controller.harga,
+                          controller.image,
+                          jumlah,
+                        );
+                        jumlahController.clear();
+                      },
+                    ),
+                  ),
+                  SizedBox(height: 8),
+
+                  // Beli sekarang (tanpa keranjang)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: () {
+                        final jumlah = _ambilJumlah();
+                        if (jumlah == null) return;
                         controller.bayar(jumlah);
                       },
-                      child: Text("Bayar"),
+                      child: Text("Beli Sekarang"),
                     ),
                   ),
                 ],
